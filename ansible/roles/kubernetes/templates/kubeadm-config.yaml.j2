@@ -1,0 +1,21 @@
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: "{{ apiserver_advertise_address }}"
+  bindPort: {{ apiserver_bind_port }}
+nodeRegistration:
+  criSocket: "unix:///run/containerd/containerd.sock"
+  name: "{{ inventory_hostname }}"
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+clusterName: "k8s-traffic-isolation"
+controlPlaneEndpoint: "{{ apiserver_advertise_address }}:{{ apiserver_bind_port }}"
+networking:
+  podSubnet: "{{ pod_cidr }}"
+  serviceSubnet: "{{ service_cidr }}"
+  dnsDomain: "cluster.local"
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+cgroupDriver: "systemd"

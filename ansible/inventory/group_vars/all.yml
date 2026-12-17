@@ -1,0 +1,30 @@
+---
+# Global cluster configuration for kubeadm, containerd, Calico CNI, and OS hardening
+
+kubernetes_version: "1.31"
+kubernetes_apt_key_url: "https://pkgs.k8s.io/core:/stable:/v1.31/deb/Release.key"
+kubernetes_apt_repo: "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.31/deb/ /"
+
+# Network CIDRs (aligned with docs/LLD.md)
+pod_cidr: "192.168.0.0/16"
+service_cidr: "10.96.0.0/12"
+node_subnet_cidr: "192.168.56.0/24"
+cluster_dns: "10.96.0.10"
+
+# Control Plane endpoint (resolves dynamically from control_plane inventory host)
+control_plane_host: "{{ groups['control_plane'][0] }}"
+apiserver_advertise_address: "{{ hostvars[control_plane_host]['node_ip'] | default(hostvars[control_plane_host]['ansible_default_ipv4']['address']) }}"
+apiserver_bind_port: 6443
+
+# Calico CNI Configuration
+calico_version: "v3.29.1"
+calico_manifest_url: "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/calico.yaml"
+calico_encapsulation: "VXLAN"
+
+# Containerd configuration
+containerd_systemd_cgroup: true
+pause_image: "registry.k8s.io/pause:3.10"
+
+# UFW Firewall policy toggles
+enable_ufw_hardening: true
+ssh_port: 22

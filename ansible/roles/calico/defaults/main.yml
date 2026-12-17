@@ -1,0 +1,4 @@
+---
+# Defaults for calico CNI role
+
+calico_manifest_local: "/tmp/calico-{{ calico_version }}.yaml"

@@ -1,0 +1,145 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-app-code
+  namespace: backend
+data:
+  server.py: |
+    import json
+    import os
+    import socket
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    DB_HOST = os.environ.get("DB_HOST", "redis.database.svc.cluster.local")
+    DB_PORT = int(os.environ.get("DB_PORT", "6379"))
+
+    def ping_redis():
+        try:
+            with socket.create_connection((DB_HOST, DB_PORT), timeout=2.0) as sock:
+                sock.sendall(b"PING\r\n")
+                resp = sock.recv(64).decode("utf-8", errors="replace").strip()
+                return True, resp
+        except Exception as exc:
+            return False, str(exc)
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/healthz":
+                self._send_json(200, {"service": "backend-api", "status": "ok"})
+            elif self.path == "/api/data":
+                ok, db_resp = ping_redis()
+                code = 200 if ok else 503
+                self._send_json(code, {
+                    "service": "backend-api",
+                    "status": "ok" if ok else "degraded",
+                    "database_host": DB_HOST,
+                    "database_reachable": ok,
+                    "database_response": db_resp,
+                })
+            else:
+                self._send_json(404, {"error": "not found"})
+
+        def _send_json(self, status, payload):
+            body = (json.dumps(payload) + "\n").encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format, *args):
+            print(f"[backend-api] {self.address_string()} - {format % args}", flush=True)
+
+    if __name__ == "__main__":
+        server = HTTPServer(("0.0.0.0", 8080), Handler)
+        print("Backend API listening on 0.0.0.0:8080", flush=True)
+        server.serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-api
+  namespace: backend
+  labels:
+    app: backend-api
+    tier: api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend-api
+      tier: api
+  template:
+    metadata:
+      labels:
+        app: backend-api
+        tier: api
+    spec:
+      containers:
+        - name: api
+          image: python:3.12-alpine
+          command: ["python3", "/app/server.py"]
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: DB_HOST
+              value: "redis.database.svc.cluster.local"
+            - name: DB_PORT
+              value: "6379"
+          volumeMounts:
+            - name: app-code
+              mountPath: /app
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+        - name: curl-toolbox
+          image: curlimages/curl:8.11.1
+          command: ["sleep", "infinity"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+      volumes:
+        - name: app-code
+          configMap:
+            name: backend-app-code
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-api
+  namespace: backend
+  labels:
+    app: backend-api
+spec:
+  type: ClusterIP
+  selector:
+    app: backend-api
+    tier: api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

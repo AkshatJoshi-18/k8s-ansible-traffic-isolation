@@ -1,0 +1,64 @@
+---
+# Role: containerd - Install and configure containerd CRI with SystemdCgroup
+
+- name: Ensure /etc/apt/keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Download Docker GPG key for containerd.io repository
+  ansible.builtin.get_url:
+    url: "{{ docker_apt_key_url }}"
+    dest: "{{ docker_apt_keyring }}"
+    mode: "0644"
+
+- name: Add Docker apt repository
+  ansible.builtin.apt_repository:
+    repo: "deb [arch={{ 'amd64' if ansible_architecture == 'x86_64' else 'arm64' }} signed-by={{ docker_apt_keyring }}] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+    filename: docker
+    state: present
+
+- name: Install containerd.io package
+  ansible.builtin.apt:
+    name: "{{ containerd_package }}"
+    state: present
+    update_cache: true
+
+- name: Ensure /etc/containerd directory exists
+  ansible.builtin.file:
+    path: /etc/containerd
+    state: directory
+    mode: "0755"
+
+- name: Check if containerd config.toml already has SystemdCgroup enabled
+  ansible.builtin.command: grep -q "SystemdCgroup = true" {{ containerd_config_path }}
+  register: containerd_cgroup_check
+  changed_when: false
+  failed_when: false
+
+- name: Generate default containerd configuration
+  ansible.builtin.shell: containerd config default > {{ containerd_config_path }}
+  when: containerd_cgroup_check.rc != 0
+  changed_when: true
+  notify: Restart containerd
+
+- name: Enable SystemdCgroup in containerd configuration
+  ansible.builtin.replace:
+    path: "{{ containerd_config_path }}"
+    regexp: 'SystemdCgroup = false'
+    replace: 'SystemdCgroup = true'
+  notify: Restart containerd
+
+- name: Set pause sandbox image in containerd configuration
+  ansible.builtin.replace:
+    path: "{{ containerd_config_path }}"
+    regexp: 'sandbox_image = ".*"'
+    replace: 'sandbox_image = "{{ pause_image }}"'
+  notify: Restart containerd
+
+- name: Ensure containerd service is enabled and running
+  ansible.builtin.systemd:
+    name: containerd
+    state: started
+    enabled: true

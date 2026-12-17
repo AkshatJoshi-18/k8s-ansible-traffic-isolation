@@ -1,0 +1,10 @@
+---
+# Handlers for common role
+
+- name: Reload UFW
+  community.general.ufw:
+    state: reloaded
+
+- name: Reload systemd-sysctl
+  ansible.builtin.command: sysctl --system
+  changed_when: true

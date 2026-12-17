@@ -1,0 +1,21 @@
+# Vagrant & VirtualBox artifacts
+.vagrant/
+*.box
+*.log
+
+# Ansible temporary & sensitive files
+*.retry
+ansible/.vault_pass
+*.pem
+*.key
+
+# Kubernetes kubeconfig & temporary files
+kubeconfig
+*.kubeconfig
+.kube/
+
+# Python / OS artifacts
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

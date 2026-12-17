@@ -1,0 +1,32 @@
+---
+# Master Playbook: Provision, Harden, and Bootstrap Multi-Node Kubernetes + Calico CNI
+
+- name: Phase 1 - OS Hardening, Kernel Prerequisites & Containerd Runtime
+  hosts: k8s_cluster
+  become: true
+  roles:
+    - role: common
+      tags: [common, hardening]
+    - role: containerd
+      tags: [containerd, runtime]
+
+- name: Phase 2 - Install Kubernetes Binaries & Initialize Control Plane
+  hosts: control_plane
+  become: true
+  roles:
+    - role: kubernetes
+      tags: [kubernetes, control_plane]
+
+- name: Phase 3 - Install Calico CNI on Control Plane
+  hosts: control_plane
+  become: true
+  roles:
+    - role: calico
+      tags: [calico, cni]
+
+- name: Phase 4 - Install Kubernetes Binaries & Join Worker Nodes
+  hosts: workers
+  become: true
+  roles:
+    - role: kubernetes
+      tags: [kubernetes, workers]

@@ -1,0 +1,39 @@
+---
+# Defaults for common OS hardening and Kubernetes prerequisites
+
+common_packages:
+  - apt-transport-https
+  - ca-certificates
+  - curl
+  - gnupg
+  - lsb-release
+  - iproute2
+  - tcpdump
+  - net-tools
+  - conntrack
+  - socat
+  - ufw
+
+common_kernel_modules:
+  - overlay
+  - br_netfilter
+
+common_sysctl_params:
+  net.bridge.bridge-nf-call-iptables: 1
+  net.bridge.bridge-nf-call-ip6tables: 1
+  net.ipv4.ip_forward: 1
+  net.ipv4.conf.all.rp_filter: 1
+
+ufw_control_plane_ports:
+  - { port: "6443", proto: "tcp", comment: "Kubernetes API server" }
+  - { port: "2379:2380", proto: "tcp", comment: "etcd server client API" }
+  - { port: "10257", proto: "tcp", comment: "kube-controller-manager" }
+  - { port: "10259", proto: "tcp", comment: "kube-scheduler" }
+
+ufw_common_ports:
+  - { port: "{{ ssh_port | default(22) }}", proto: "tcp", comment: "SSH management" }
+  - { port: "10250", proto: "tcp", comment: "Kubelet API" }
+  - { port: "179", proto: "tcp", comment: "Calico BGP" }
+  - { port: "4789", proto: "udp", comment: "Calico VXLAN overlay" }
+  - { port: "5473", proto: "tcp", comment: "Calico Typha" }
+  - { port: "30000:32767", proto: "tcp", comment: "Kubernetes NodePort Services" }

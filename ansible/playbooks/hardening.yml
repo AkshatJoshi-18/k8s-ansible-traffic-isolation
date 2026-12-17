@@ -1,0 +1,9 @@
+---
+# Standalone Playbook: Enforce OS Hardening, Sysctl, and UFW Drift Remediation
+
+- name: Apply OS Hardening and UFW Firewall Rules
+  hosts: k8s_cluster
+  become: true
+  roles:
+    - role: common
+      tags: [common, hardening]

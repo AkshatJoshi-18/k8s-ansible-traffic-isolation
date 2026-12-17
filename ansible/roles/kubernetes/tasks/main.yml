@@ -1,0 +1,59 @@
+---
+# Role: kubernetes - Install kubeadm/kubelet/kubectl and bootstrap cluster
+
+- name: Ensure /etc/apt/keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Download Kubernetes apt GPG key
+  ansible.builtin.get_url:
+    url: "{{ kubernetes_apt_key_url }}"
+    dest: /tmp/kubernetes-release.key
+    mode: "0644"
+
+- name: Dearmor Kubernetes apt GPG key
+  ansible.builtin.command: gpg --dearmor --yes -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg /tmp/kubernetes-release.key
+  args:
+    creates: /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+
+- name: Add Kubernetes apt repository
+  ansible.builtin.apt_repository:
+    repo: "{{ kubernetes_apt_repo }}"
+    filename: kubernetes
+    state: present
+
+- name: Install kubelet, kubeadm, and kubectl
+  ansible.builtin.apt:
+    name: "{{ kubernetes_packages }}"
+    state: present
+    update_cache: true
+
+- name: Hold Kubernetes packages to prevent unintended upgrades
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop: "{{ kubernetes_packages }}"
+
+- name: Configure kubelet node-ip for multi-NIC / Vagrant environments
+  ansible.builtin.copy:
+    dest: /etc/default/kubelet
+    content: "KUBELET_EXTRA_ARGS=--node-ip={{ node_ip | default(ansible_host) }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart kubelet
+
+- name: Enable kubelet service
+  ansible.builtin.systemd:
+    name: kubelet
+    enabled: true
+
+- name: Bootstrap Control Plane node
+  ansible.builtin.include_tasks: control_plane.yml
+  when: "'control_plane' in group_names"
+
+- name: Join Worker node to cluster
+  ansible.builtin.include_tasks: worker.yml
+  when: "'workers' in group_names"

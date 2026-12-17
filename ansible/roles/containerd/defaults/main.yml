@@ -1,0 +1,7 @@
+---
+# Defaults for containerd role
+
+docker_apt_key_url: "https://download.docker.com/linux/ubuntu/gpg"
+docker_apt_keyring: "/etc/apt/keyrings/docker.asc"
+containerd_package: "containerd.io"
+containerd_config_path: "/etc/containerd/config.toml"

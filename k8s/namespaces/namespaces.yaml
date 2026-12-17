@@ -1,0 +1,36 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: frontend
+  labels:
+    kubernetes.io/metadata.name: frontend
+    tier: frontend
+    isolation-zone: dmz
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: backend
+  labels:
+    kubernetes.io/metadata.name: backend
+    tier: backend
+    isolation-zone: application
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: database
+  labels:
+    kubernetes.io/metadata.name: database
+    tier: database
+    isolation-zone: data
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: untrusted
+  labels:
+    kubernetes.io/metadata.name: untrusted
+    tier: untrusted
+    isolation-zone: untrusted

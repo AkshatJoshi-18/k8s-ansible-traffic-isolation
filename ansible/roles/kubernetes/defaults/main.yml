@@ -1,0 +1,9 @@
+---
+# Defaults for kubernetes role
+
+kubernetes_packages:
+  - kubelet
+  - kubeadm
+  - kubectl
+
+kubeadm_config_path: "/etc/kubernetes/kubeadm-config.yaml"

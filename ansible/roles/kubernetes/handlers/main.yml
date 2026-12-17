@@ -1,0 +1,9 @@
+---
+# Handlers for kubernetes role
+
+- name: Restart kubelet
+  ansible.builtin.systemd:
+    name: kubelet
+    state: restarted
+    enabled: true
+    daemon_reload: true
